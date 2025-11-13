@@ -1,0 +1,1187 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
+import java.net.URL;
+import javax.imageio.ImageIO;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.List;
+
+public class LibraryManagementSystem extends JFrame {
+    // Main components
+    private JTabbedPane tabbedPane;
+    private DefaultTableModel booksTableModel;
+    private DefaultTableModel membersTableModel;
+    private DefaultTableModel issuedTableModel;
+    private JTable booksTable;
+    private JTable membersTable;
+    private JTable issuedTable;
+
+    // Data storage
+    private List<Book> books = new ArrayList<>();
+    private List<Member> members = new ArrayList<>();
+    private List<IssuedBook> issuedBooks = new ArrayList<>();
+
+    // ID counters
+    private int nextBookId = 1;
+    private int nextMemberId = 1;
+
+    // Theme toggle
+    private boolean isDarkTheme = false;
+
+    // Modern color scheme - will be set based on theme
+    private Color PRIMARY_COLOR;
+    private Color SUCCESS_COLOR;
+    private Color WARNING_COLOR;
+    private Color DANGER_COLOR;
+    private Color INFO_COLOR;
+    private Color DARK_BG;
+    private Color LIGHT_BG;
+    private Color HEADER_COLOR;
+    private Color TABLE_HEADER_BG;
+    private Color TABLE_HEADER_FG;
+    private Color PANEL_BG;
+    private Color TEXT_COLOR;
+    private Color TABLE_BG;
+    private Color TABLE_ALT_BG;
+
+    // Inner classes for data models
+    static class Book {
+        int id;
+        String title;
+        String author;
+        String isbn;
+        String category;
+        int quantity;
+        int available;
+        int likes;
+
+        Book(int id, String title, String author, String isbn, String category, int quantity) {
+            this.id = id;
+            this.title = title;
+            this.author = author;
+            this.isbn = isbn;
+            this.category = category;
+            this.quantity = quantity;
+            this.available = quantity;
+            this.likes = 0;
+        }
+    }
+
+    static class Member {
+        int id;
+        String name;
+        String email;
+        String phone;
+        String membershipDate;
+
+        Member(int id, String name, String email, String phone, String membershipDate) {
+            this.id = id;
+            this.name = name;
+            this.email = email;
+            this.phone = phone;
+            this.membershipDate = membershipDate;
+        }
+    }
+
+    static class IssuedBook {
+        int bookId;
+        String bookTitle;
+        int memberId;
+        String memberName;
+        String issueDate;
+        String dueDate;
+        String returnDate;
+
+        IssuedBook(int bookId, String bookTitle, int memberId, String memberName,
+                String issueDate, String dueDate) {
+            this.bookId = bookId;
+            this.bookTitle = bookTitle;
+            this.memberId = memberId;
+            this.memberName = memberName;
+            this.issueDate = issueDate;
+            this.dueDate = dueDate;
+            this.returnDate = null;
+        }
+    }
+
+    public LibraryManagementSystem() {
+        setTitle("Library Management System - Modern Edition");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(1200, 750);
+        setLocationRelativeTo(null);
+
+        // Detect and set initial theme
+        detectSystemTheme();
+        setThemeColors();
+
+        // Set modern look and feel
+        try {
+            for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            // Use default look and feel
+        }
+
+        // Add sample data
+        addSampleData();
+
+        initComponents();
+
+        setVisible(true);
+    }
+
+    private void detectSystemTheme() {
+        // Check if system is in dark mode
+        Color defaultBg = UIManager.getColor("Panel.background");
+        if (defaultBg != null) {
+            int brightness = (defaultBg.getRed() + defaultBg.getGreen() + defaultBg.getBlue()) / 3;
+            isDarkTheme = brightness < 128;
+        } else {
+            isDarkTheme = false;
+        }
+    }
+
+    private void setThemeColors() {
+        if (isDarkTheme) {
+            // Dark theme colors
+            PRIMARY_COLOR = new Color(41, 128, 185);
+            SUCCESS_COLOR = new Color(39, 174, 96);
+            WARNING_COLOR = new Color(243, 156, 18);
+            DANGER_COLOR = new Color(231, 76, 60);
+            INFO_COLOR = new Color(52, 152, 219);
+            DARK_BG = new Color(30, 30, 30);
+            LIGHT_BG = new Color(45, 45, 45);
+            HEADER_COLOR = new Color(25, 25, 25);
+            TABLE_HEADER_BG = new Color(35, 35, 35);
+            TABLE_HEADER_FG = new Color(220, 220, 220);
+            PANEL_BG = new Color(40, 40, 40);
+            TEXT_COLOR = new Color(220, 220, 220);
+            TABLE_BG = new Color(50, 50, 50);
+            TABLE_ALT_BG = new Color(55, 55, 55);
+        } else {
+            // Light theme colors
+            PRIMARY_COLOR = new Color(41, 128, 185);
+            SUCCESS_COLOR = new Color(39, 174, 96);
+            WARNING_COLOR = new Color(243, 156, 18);
+            DANGER_COLOR = new Color(231, 76, 60);
+            INFO_COLOR = new Color(52, 152, 219);
+            DARK_BG = new Color(44, 62, 80);
+            LIGHT_BG = new Color(236, 240, 241);
+            HEADER_COLOR = new Color(52, 73, 94);
+            TABLE_HEADER_BG = new Color(52, 73, 94);
+            TABLE_HEADER_FG = Color.WHITE;
+            PANEL_BG = Color.WHITE;
+            TEXT_COLOR = new Color(40, 40, 40);
+            TABLE_BG = Color.WHITE;
+            TABLE_ALT_BG = new Color(236, 240, 241);
+        }
+    }
+
+    private void addSampleData() {
+        // Sample books
+        books.add(new Book(nextBookId++, "The Great Gatsby", "F. Scott Fitzgerald", "978-0743273565", "Fiction", 5));
+        books.add(new Book(nextBookId++, "To Kill a Mockingbird", "Harper Lee", "978-0061120084", "Fiction", 3));
+        books.add(new Book(nextBookId++, "1984", "George Orwell", "978-0451524935", "Science Fiction", 4));
+        books.add(new Book(nextBookId++, "Java Programming", "James Gosling", "978-0134685991", "Programming", 6));
+        books.add(new Book(nextBookId++, "Clean Code", "Robert C. Martin", "978-0132350884", "Programming", 2));
+
+        // Sample members
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        members.add(new Member(nextMemberId++, "John Doe", "john@email.com", "555-0101", sdf.format(new Date())));
+        members.add(new Member(nextMemberId++, "Jane Smith", "jane@email.com", "555-0102", sdf.format(new Date())));
+        members.add(new Member(nextMemberId++, "Bob Johnson", "bob@email.com", "555-0103", sdf.format(new Date())));
+    }
+
+    private void initComponents() {
+        // Set background color
+        getContentPane().setBackground(LIGHT_BG);
+
+        // Main container panel
+        JPanel mainContainer = new JPanel(new BorderLayout());
+        mainContainer.setBackground(LIGHT_BG);
+
+        // Top bar with theme toggle
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBackground(HEADER_COLOR);
+        topBar.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+        JLabel appTitle = new JLabel("📚 Library Management System");
+        appTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        appTitle.setForeground(TABLE_HEADER_FG);
+        topBar.add(appTitle, BorderLayout.WEST);
+
+        JToggleButton themeToggle = new JToggleButton(isDarkTheme ? "☀️ Light" : "🌙 Dark");
+        themeToggle.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        themeToggle.setFocusPainted(false);
+        themeToggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        themeToggle.addActionListener(e -> toggleTheme());
+        topBar.add(themeToggle, BorderLayout.EAST);
+
+        mainContainer.add(topBar, BorderLayout.NORTH);
+
+        tabbedPane = new JTabbedPane();
+        tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        tabbedPane.setBackground(PANEL_BG);
+
+        // Create tabs with icons
+        tabbedPane.addTab(" 📚 Books ", createBooksPanel());
+        tabbedPane.addTab(" 👥 Members ", createMembersPanel());
+        tabbedPane.addTab(" 📖 Issue/Return ", createIssueReturnPanel());
+        tabbedPane.addTab(" 📊 Dashboard ", createDashboardPanel());
+
+        // Style the tabbed pane
+        tabbedPane.setTabPlacement(JTabbedPane.TOP);
+
+        mainContainer.add(tabbedPane, BorderLayout.CENTER);
+        add(mainContainer);
+    }
+
+    private void toggleTheme() {
+        isDarkTheme = !isDarkTheme;
+        setThemeColors();
+
+        // Recreate all components with new theme
+        getContentPane().removeAll();
+        initComponents();
+        revalidate();
+        repaint();
+    }
+
+    // Helper method to create styled buttons
+    private JButton createStyledButton(String text, Color bgColor) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setBackground(bgColor);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setOpaque(true);
+
+        // Hover effect
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(bgColor.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(bgColor);
+            }
+        });
+
+        return button;
+    }
+
+    // Helper method to style tables
+    private void styleTable(JTable table) {
+        table.setRowHeight(30);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        table.setSelectionBackground(new Color(52, 152, 219, 100));
+        table.setSelectionForeground(isDarkTheme ? Color.WHITE : Color.BLACK);
+        table.setGridColor(isDarkTheme ? new Color(70, 70, 70) : new Color(189, 195, 199));
+        table.setShowGrid(true);
+        table.setIntercellSpacing(new Dimension(1, 1));
+        table.setBackground(TABLE_BG);
+        table.setForeground(TEXT_COLOR);
+
+        // Style header
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        table.getTableHeader().setBackground(TABLE_HEADER_BG);
+        table.getTableHeader().setForeground(TABLE_HEADER_FG);
+        table.getTableHeader().setPreferredSize(new Dimension(0, 35));
+        table.getTableHeader().setBorder(BorderFactory.createLineBorder(TABLE_HEADER_BG));
+
+        // Alternating row colors
+        table.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                if (!isSelected) {
+                    c.setBackground(row % 2 == 0 ? TABLE_BG : TABLE_ALT_BG);
+                    c.setForeground(TEXT_COLOR);
+                }
+                return c;
+            }
+        });
+    }
+
+    private JPanel createBooksPanel() {
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        // Header Panel
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(HEADER_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JLabel titleLabel = new JLabel("📚 Books Management");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
+        headerPanel.add(titleLabel, BorderLayout.WEST);
+
+        panel.add(headerPanel, BorderLayout.NORTH);
+
+        // Books table
+        String[] columnNames = { "ID", "Title", "Author", "ISBN", "Category", "Total Qty", "Available", "❤️ Likes" };
+        booksTableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        booksTable = new JTable(booksTableModel);
+        styleTable(booksTable);
+        booksTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
+
+        // Set column widths for better display
+        booksTable.getColumnModel().getColumn(0).setPreferredWidth(40); // ID
+        booksTable.getColumnModel().getColumn(1).setPreferredWidth(200); // Title
+        booksTable.getColumnModel().getColumn(2).setPreferredWidth(150); // Author
+        booksTable.getColumnModel().getColumn(3).setPreferredWidth(100); // ISBN
+        booksTable.getColumnModel().getColumn(4).setPreferredWidth(100); // Category
+        booksTable.getColumnModel().getColumn(5).setPreferredWidth(70); // Total
+        booksTable.getColumnModel().getColumn(6).setPreferredWidth(80); // Available
+        booksTable.getColumnModel().getColumn(7).setPreferredWidth(70); // Likes
+
+        refreshBooksTable();
+
+        JScrollPane scrollPane = new JScrollPane(booksTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+        panel.add(scrollPane, BorderLayout.CENTER);
+
+        // Buttons panel
+        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        buttonsPanel.setBackground(LIGHT_BG);
+
+        JButton addButton = createStyledButton("➕ Add Book", SUCCESS_COLOR);
+        addButton.addActionListener(e -> showAddBookDialog());
+
+        JButton editButton = createStyledButton("✏️ Edit Book", INFO_COLOR);
+        editButton.addActionListener(e -> editBook());
+
+        JButton deleteButton = createStyledButton("🗑️ Delete Book", DANGER_COLOR);
+        deleteButton.addActionListener(e -> deleteBook());
+
+        JButton searchButton = createStyledButton("🔍 Search", PRIMARY_COLOR);
+        searchButton.addActionListener(e -> searchBooks());
+
+        JButton likeButton = createStyledButton("❤️ Like Book", new Color(231, 76, 60));
+        likeButton.addActionListener(e -> likeBook());
+
+        buttonsPanel.add(addButton);
+        buttonsPanel.add(editButton);
+        buttonsPanel.add(deleteButton);
+        buttonsPanel.add(searchButton);
+        buttonsPanel.add(likeButton);
+
+        panel.add(buttonsPanel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private JPanel createMembersPanel() {
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        // Header Panel
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(HEADER_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JLabel titleLabel = new JLabel("👥 Members Management");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
+        headerPanel.add(titleLabel, BorderLayout.WEST);
+
+        panel.add(headerPanel, BorderLayout.NORTH);
+
+        // Members table
+        String[] columnNames = { "ID", "Name", "Email", "Phone", "Membership Date" };
+        membersTableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        membersTable = new JTable(membersTableModel);
+        styleTable(membersTable);
+
+        refreshMembersTable();
+
+        JScrollPane scrollPane = new JScrollPane(membersTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+        panel.add(scrollPane, BorderLayout.CENTER);
+
+        // Buttons panel
+        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        buttonsPanel.setBackground(LIGHT_BG);
+
+        JButton addButton = createStyledButton("➕ Add Member", SUCCESS_COLOR);
+        addButton.addActionListener(e -> showAddMemberDialog());
+
+        JButton editButton = createStyledButton("✏️ Edit Member", INFO_COLOR);
+        editButton.addActionListener(e -> editMember());
+
+        JButton deleteButton = createStyledButton("🗑️ Delete Member", DANGER_COLOR);
+        deleteButton.addActionListener(e -> deleteMember());
+
+        buttonsPanel.add(addButton);
+        buttonsPanel.add(editButton);
+        buttonsPanel.add(deleteButton);
+
+        panel.add(buttonsPanel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private JPanel createIssueReturnPanel() {
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        // Header Panel
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(HEADER_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JLabel titleLabel = new JLabel("📖 Issue & Return Books");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
+        headerPanel.add(titleLabel, BorderLayout.WEST);
+
+        panel.add(headerPanel, BorderLayout.NORTH);
+
+        // Issued books table
+        String[] columnNames = { "Book ID", "Book Title", "Member ID", "Member Name", "Issue Date", "Due Date",
+                "Status" };
+        issuedTableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        issuedTable = new JTable(issuedTableModel);
+        styleTable(issuedTable);
+
+        refreshIssuedTable();
+
+        JScrollPane scrollPane = new JScrollPane(issuedTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+        panel.add(scrollPane, BorderLayout.CENTER);
+
+        // Buttons panel
+        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        buttonsPanel.setBackground(LIGHT_BG);
+
+        JButton issueButton = createStyledButton("📤 Issue Book", SUCCESS_COLOR);
+        issueButton.addActionListener(e -> showIssueBookDialog());
+
+        JButton returnButton = createStyledButton("📥 Return Book", INFO_COLOR);
+        returnButton.addActionListener(e -> returnBook());
+
+        buttonsPanel.add(issueButton);
+        buttonsPanel.add(returnButton);
+
+        panel.add(buttonsPanel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private JPanel createDashboardPanel() {
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        // Header Panel
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(HEADER_COLOR);
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JLabel titleLabel = new JLabel("📊 Library Dashboard");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE);
+        headerPanel.add(titleLabel, BorderLayout.WEST);
+
+        panel.add(headerPanel, BorderLayout.NORTH);
+
+        // Main content area
+        JPanel contentPanel = new JPanel(new BorderLayout(15, 15));
+        contentPanel.setBackground(LIGHT_BG);
+
+        // Statistics panel with better spacing
+        JPanel statsPanel = new JPanel(new GridLayout(2, 3, 25, 25));
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        statsPanel.setBackground(LIGHT_BG);
+
+        // Calculate statistics
+        int totalBooks = books.stream().mapToInt(b -> b.quantity).sum();
+        int availableBooks = books.stream().mapToInt(b -> b.available).sum();
+        int issuedCount = (int) issuedBooks.stream().filter(ib -> ib.returnDate == null).count();
+        int totalMembers = members.size();
+        int uniqueBookTitles = books.size();
+        int overdueBooks = calculateOverdueBooks();
+
+        statsPanel.add(createStatCard("Total Books", String.valueOf(totalBooks), new Color(52, 152, 219)));
+        statsPanel.add(createStatCard("Available Books", String.valueOf(availableBooks), new Color(46, 204, 113)));
+        statsPanel.add(createStatCard("Issued Books", String.valueOf(issuedCount), new Color(241, 196, 15)));
+        statsPanel.add(createStatCard("Total Members", String.valueOf(totalMembers), new Color(155, 89, 182)));
+        statsPanel.add(createStatCard("Book Titles", String.valueOf(uniqueBookTitles), new Color(52, 73, 94)));
+        statsPanel.add(createStatCard("Overdue Books", String.valueOf(overdueBooks), new Color(231, 76, 60)));
+
+        contentPanel.add(statsPanel, BorderLayout.CENTER);
+
+        // Top Liked Books Panel
+        JPanel topLikedPanel = new JPanel(new BorderLayout(10, 10));
+        topLikedPanel.setBackground(PANEL_BG);
+        topLikedPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(PRIMARY_COLOR, 2),
+                        "❤️ Top Liked Books",
+                        javax.swing.border.TitledBorder.LEFT,
+                        javax.swing.border.TitledBorder.TOP,
+                        new Font("Segoe UI", Font.BOLD, 14),
+                        TEXT_COLOR),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+
+        JTextArea topLikedArea = new JTextArea(5, 30);
+        topLikedArea.setEditable(false);
+        topLikedArea.setBackground(TABLE_BG);
+        topLikedArea.setForeground(TEXT_COLOR);
+        topLikedArea.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        // Get top 5 liked books
+        java.util.List<Book> sortedBooks = new ArrayList<>(books);
+        sortedBooks.sort((b1, b2) -> Integer.compare(b2.likes, b1.likes));
+
+        StringBuilder topLikedText = new StringBuilder();
+        int count = 0;
+        for (Book book : sortedBooks) {
+            if (count >= 5)
+                break;
+            count++;
+            topLikedText.append(String.format("%d. %s by %s - ❤️ %d likes\n",
+                    count, book.title, book.author, book.likes));
+        }
+
+        if (topLikedText.length() == 0) {
+            topLikedText.append("No books have been liked yet!");
+        }
+
+        topLikedArea.setText(topLikedText.toString());
+        topLikedPanel.add(new JScrollPane(topLikedArea), BorderLayout.CENTER);
+
+        contentPanel.add(topLikedPanel, BorderLayout.SOUTH);
+
+        panel.add(contentPanel, BorderLayout.CENTER);
+
+        // Refresh button
+        JPanel bottomPanel = new JPanel();
+        bottomPanel.setBackground(LIGHT_BG);
+        JButton refreshButton = createStyledButton("🔄 Refresh Dashboard", PRIMARY_COLOR);
+        refreshButton.addActionListener(e -> {
+            tabbedPane.remove(3);
+            tabbedPane.insertTab(" 📊 Dashboard ", null, createDashboardPanel(), null, 3);
+            tabbedPane.setSelectedIndex(3);
+        });
+        bottomPanel.add(refreshButton);
+        panel.add(bottomPanel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private JPanel createStatCard(String label, String value, Color color) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(color);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(color.darker(), 2, true),
+                BorderFactory.createEmptyBorder(25, 20, 25, 20)));
+
+        JLabel valueLabel = new JLabel(value);
+        valueLabel.setFont(new Font("Segoe UI", Font.BOLD, 42));
+        valueLabel.setForeground(Color.WHITE);
+        valueLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel labelLabel = new JLabel(label);
+        labelLabel.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        labelLabel.setForeground(Color.WHITE);
+        labelLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        card.add(Box.createVerticalGlue());
+        card.add(valueLabel);
+        card.add(Box.createRigidArea(new Dimension(0, 10)));
+        card.add(labelLabel);
+        card.add(Box.createVerticalGlue());
+
+        // Add hover effect
+        card.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        card.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                card.setBackground(color.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                card.setBackground(color);
+            }
+        });
+
+        return card;
+    }
+
+    // Helper methods for consistent theming
+    private JLabel createLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setForeground(TEXT_COLOR);
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        return label;
+    }
+
+    private void styleTextField(JTextField field) {
+        field.setBackground(TABLE_BG);
+        field.setForeground(TEXT_COLOR);
+        field.setCaretColor(TEXT_COLOR);
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(isDarkTheme ? new Color(70, 70, 70) : new Color(189, 195, 199)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)));
+    }
+
+    private int calculateOverdueBooks() {
+        int count = 0;
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        String today = sdf.format(new Date());
+
+        for (IssuedBook ib : issuedBooks) {
+            if (ib.returnDate == null && ib.dueDate.compareTo(today) < 0) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // Add Book Dialog
+    private void showAddBookDialog() {
+        JDialog dialog = new JDialog(this, "Add New Book", true);
+        dialog.setSize(400, 400);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel panel = new JPanel(new GridLayout(7, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        JTextField titleField = new JTextField();
+        JTextField authorField = new JTextField();
+        JTextField isbnField = new JTextField();
+        JTextField categoryField = new JTextField();
+        JTextField quantityField = new JTextField();
+
+        styleTextField(titleField);
+        styleTextField(authorField);
+        styleTextField(isbnField);
+        styleTextField(categoryField);
+        styleTextField(quantityField);
+
+        panel.add(createLabel("Title:"));
+        panel.add(titleField);
+        panel.add(createLabel("Author:"));
+        panel.add(authorField);
+        panel.add(createLabel("ISBN:"));
+        panel.add(isbnField);
+        panel.add(createLabel("Category:"));
+        panel.add(categoryField);
+        panel.add(createLabel("Quantity:"));
+        panel.add(quantityField);
+
+        JButton saveButton = new JButton("Save");
+        JButton cancelButton = new JButton("Cancel");
+
+        saveButton.addActionListener(e -> {
+            try {
+                String title = titleField.getText().trim();
+                String author = authorField.getText().trim();
+                String isbn = isbnField.getText().trim();
+                String category = categoryField.getText().trim();
+                int quantity = Integer.parseInt(quantityField.getText().trim());
+
+                if (title.isEmpty() || author.isEmpty()) {
+                    JOptionPane.showMessageDialog(dialog, "Title and Author are required!", "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                books.add(new Book(nextBookId++, title, author, isbn, category, quantity));
+                refreshBooksTable();
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Book added successfully!", "Success",
+                        JOptionPane.INFORMATION_MESSAGE);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "Invalid quantity!", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(saveButton);
+        panel.add(cancelButton);
+
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+
+    // Add Member Dialog
+    private void showAddMemberDialog() {
+        JDialog dialog = new JDialog(this, "Add New Member", true);
+        dialog.setSize(400, 350);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        JTextField nameField = new JTextField();
+        JTextField emailField = new JTextField();
+        JTextField phoneField = new JTextField();
+
+        styleTextField(nameField);
+        styleTextField(emailField);
+        styleTextField(phoneField);
+
+        panel.add(createLabel("Name:"));
+        panel.add(nameField);
+        panel.add(createLabel("Email:"));
+        panel.add(emailField);
+        panel.add(createLabel("Phone:"));
+        panel.add(phoneField);
+
+        JButton saveButton = new JButton("Save");
+        JButton cancelButton = new JButton("Cancel");
+
+        saveButton.addActionListener(e -> {
+            String name = nameField.getText().trim();
+            String email = emailField.getText().trim();
+            String phone = phoneField.getText().trim();
+
+            if (name.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Name is required!", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+            members.add(new Member(nextMemberId++, name, email, phone, sdf.format(new Date())));
+            refreshMembersTable();
+            dialog.dispose();
+            JOptionPane.showMessageDialog(this, "Member added successfully!", "Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(saveButton);
+        panel.add(cancelButton);
+
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+
+    // Issue Book Dialog
+    private void showIssueBookDialog() {
+        JDialog dialog = new JDialog(this, "Issue Book", true);
+        dialog.setSize(400, 300);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(LIGHT_BG);
+
+        JTextField bookIdField = new JTextField();
+        JTextField memberIdField = new JTextField();
+        JTextField daysField = new JTextField("14");
+
+        styleTextField(bookIdField);
+        styleTextField(memberIdField);
+        styleTextField(daysField);
+
+        panel.add(createLabel("Book ID:"));
+        panel.add(bookIdField);
+        panel.add(createLabel("Member ID:"));
+        panel.add(memberIdField);
+        panel.add(createLabel("Days to Return:"));
+        panel.add(daysField);
+
+        JButton issueButton = new JButton("Issue");
+        JButton cancelButton = new JButton("Cancel");
+
+        issueButton.addActionListener(e -> {
+            try {
+                int bookId = Integer.parseInt(bookIdField.getText().trim());
+                int memberId = Integer.parseInt(memberIdField.getText().trim());
+                int days = Integer.parseInt(daysField.getText().trim());
+
+                Book book = books.stream().filter(b -> b.id == bookId).findFirst().orElse(null);
+                Member member = members.stream().filter(m -> m.id == memberId).findFirst().orElse(null);
+
+                if (book == null) {
+                    JOptionPane.showMessageDialog(dialog, "Book not found!", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (member == null) {
+                    JOptionPane.showMessageDialog(dialog, "Member not found!", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (book.available <= 0) {
+                    JOptionPane.showMessageDialog(dialog, "Book not available!", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+                Calendar cal = Calendar.getInstance();
+                String issueDate = sdf.format(cal.getTime());
+                cal.add(Calendar.DAY_OF_MONTH, days);
+                String dueDate = sdf.format(cal.getTime());
+
+                issuedBooks.add(new IssuedBook(book.id, book.title, member.id, member.name, issueDate, dueDate));
+                book.available--;
+
+                refreshBooksTable();
+                refreshIssuedTable();
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Book issued successfully!", "Success",
+                        JOptionPane.INFORMATION_MESSAGE);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "Invalid input!", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        panel.add(issueButton);
+        panel.add(cancelButton);
+
+        dialog.add(panel);
+        dialog.setVisible(true);
+    }
+
+    private void editBook() {
+        int selectedRow = booksTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a book to edit!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int bookId = (int) booksTableModel.getValueAt(selectedRow, 0);
+        Book book = books.stream().filter(b -> b.id == bookId).findFirst().orElse(null);
+
+        if (book != null) {
+            JDialog dialog = new JDialog(this, "Edit Book", true);
+            dialog.setSize(400, 400);
+            dialog.setLocationRelativeTo(this);
+
+            JPanel panel = new JPanel(new GridLayout(7, 2, 10, 10));
+            panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+            panel.setBackground(LIGHT_BG);
+
+            JTextField titleField = new JTextField(book.title);
+            JTextField authorField = new JTextField(book.author);
+            JTextField isbnField = new JTextField(book.isbn);
+            JTextField categoryField = new JTextField(book.category);
+            JTextField quantityField = new JTextField(String.valueOf(book.quantity));
+
+            styleTextField(titleField);
+            styleTextField(authorField);
+            styleTextField(isbnField);
+            styleTextField(categoryField);
+            styleTextField(quantityField);
+
+            panel.add(createLabel("Title:"));
+            panel.add(titleField);
+            panel.add(createLabel("Author:"));
+            panel.add(authorField);
+            panel.add(createLabel("ISBN:"));
+            panel.add(isbnField);
+            panel.add(createLabel("Category:"));
+            panel.add(categoryField);
+            panel.add(createLabel("Quantity:"));
+            panel.add(quantityField);
+            panel.add(isbnField);
+            panel.add(new JLabel("Category:"));
+            panel.add(categoryField);
+            panel.add(new JLabel("Quantity:"));
+            panel.add(quantityField);
+
+            JButton saveButton = new JButton("Save");
+            JButton cancelButton = new JButton("Cancel");
+
+            saveButton.addActionListener(e -> {
+                try {
+                    book.title = titleField.getText().trim();
+                    book.author = authorField.getText().trim();
+                    book.isbn = isbnField.getText().trim();
+                    book.category = categoryField.getText().trim();
+                    int oldQuantity = book.quantity;
+                    book.quantity = Integer.parseInt(quantityField.getText().trim());
+                    book.available += (book.quantity - oldQuantity);
+
+                    refreshBooksTable();
+                    dialog.dispose();
+                    JOptionPane.showMessageDialog(this, "Book updated successfully!", "Success",
+                            JOptionPane.INFORMATION_MESSAGE);
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(dialog, "Invalid quantity!", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+
+            cancelButton.addActionListener(e -> dialog.dispose());
+
+            panel.add(saveButton);
+            panel.add(cancelButton);
+
+            dialog.add(panel);
+            dialog.setVisible(true);
+        }
+    }
+
+    private void deleteBook() {
+        int selectedRow = booksTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a book to delete!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this book?",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            int bookId = (int) booksTableModel.getValueAt(selectedRow, 0);
+            books.removeIf(b -> b.id == bookId);
+            refreshBooksTable();
+            JOptionPane.showMessageDialog(this, "Book deleted successfully!", "Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void editMember() {
+        int selectedRow = membersTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a member to edit!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int memberId = (int) membersTableModel.getValueAt(selectedRow, 0);
+        Member member = members.stream().filter(m -> m.id == memberId).findFirst().orElse(null);
+
+        if (member != null) {
+            JDialog dialog = new JDialog(this, "Edit Member", true);
+            dialog.setSize(400, 350);
+            dialog.setLocationRelativeTo(this);
+
+            JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
+            panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+            panel.setBackground(LIGHT_BG);
+
+            JTextField nameField = new JTextField(member.name);
+            JTextField emailField = new JTextField(member.email);
+            JTextField phoneField = new JTextField(member.phone);
+
+            styleTextField(nameField);
+            styleTextField(emailField);
+            styleTextField(phoneField);
+
+            panel.add(createLabel("Name:"));
+            panel.add(nameField);
+            panel.add(createLabel("Email:"));
+            panel.add(emailField);
+            panel.add(createLabel("Phone:"));
+            panel.add(phoneField);
+            panel.add(emailField);
+            panel.add(new JLabel("Phone:"));
+            panel.add(phoneField);
+
+            JButton saveButton = new JButton("Save");
+            JButton cancelButton = new JButton("Cancel");
+
+            saveButton.addActionListener(e -> {
+                member.name = nameField.getText().trim();
+                member.email = emailField.getText().trim();
+                member.phone = phoneField.getText().trim();
+
+                refreshMembersTable();
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Member updated successfully!", "Success",
+                        JOptionPane.INFORMATION_MESSAGE);
+            });
+
+            cancelButton.addActionListener(e -> dialog.dispose());
+
+            panel.add(saveButton);
+            panel.add(cancelButton);
+
+            dialog.add(panel);
+            dialog.setVisible(true);
+        }
+    }
+
+    private void deleteMember() {
+        int selectedRow = membersTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a member to delete!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this member?",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            int memberId = (int) membersTableModel.getValueAt(selectedRow, 0);
+            members.removeIf(m -> m.id == memberId);
+            refreshMembersTable();
+            JOptionPane.showMessageDialog(this, "Member deleted successfully!", "Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void returnBook() {
+        int selectedRow = issuedTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a book to return!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String status = (String) issuedTableModel.getValueAt(selectedRow, 6);
+        if (status.equals("Returned")) {
+            JOptionPane.showMessageDialog(this, "This book has already been returned!", "Info",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        int bookId = (int) issuedTableModel.getValueAt(selectedRow, 0);
+        int memberId = (int) issuedTableModel.getValueAt(selectedRow, 2);
+        String issueDate = (String) issuedTableModel.getValueAt(selectedRow, 4);
+
+        for (IssuedBook ib : issuedBooks) {
+            if (ib.bookId == bookId && ib.memberId == memberId && ib.issueDate.equals(issueDate)
+                    && ib.returnDate == null) {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+                ib.returnDate = sdf.format(new Date());
+
+                Book book = books.stream().filter(b -> b.id == bookId).findFirst().orElse(null);
+                if (book != null) {
+                    book.available++;
+                }
+
+                refreshBooksTable();
+                refreshIssuedTable();
+                JOptionPane.showMessageDialog(this, "Book returned successfully!", "Success",
+                        JOptionPane.INFORMATION_MESSAGE);
+                break;
+            }
+        }
+    }
+
+    private void searchBooks() {
+        String searchTerm = JOptionPane.showInputDialog(this, "Enter book title or author to search:");
+        if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+            searchBooksWithTerm(searchTerm);
+        }
+    }
+
+    private void searchBooksWithTerm(String searchTerm) {
+        booksTableModel.setRowCount(0);
+        for (Book book : books) {
+            if (book.title.toLowerCase().contains(searchTerm.toLowerCase())
+                    || book.author.toLowerCase().contains(searchTerm.toLowerCase())) {
+                booksTableModel.addRow(new Object[] {
+                        book.id, book.title, book.author, book.isbn, book.category, book.quantity, book.available,
+                        book.likes
+                });
+            }
+        }
+
+        if (booksTableModel.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "No books found!", "Search Result", JOptionPane.INFORMATION_MESSAGE);
+            refreshBooksTable();
+        }
+    }
+
+    private void likeBook() {
+        int selectedRow = booksTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a book to like!", "Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int bookId = (int) booksTableModel.getValueAt(selectedRow, 0);
+        Book book = books.stream().filter(b -> b.id == bookId).findFirst().orElse(null);
+
+        if (book != null) {
+            book.likes++;
+            refreshBooksTable();
+
+            // Show notification with animation
+            JOptionPane optionPane = new JOptionPane(
+                    "❤️ You liked \"" + book.title + "\"!\nTotal likes: " + book.likes,
+                    JOptionPane.INFORMATION_MESSAGE);
+            JDialog dialog = optionPane.createDialog(this, "Book Liked!");
+            dialog.setModal(false);
+            dialog.setVisible(true);
+
+            // Auto-close after 2 seconds
+            javax.swing.Timer timer = new javax.swing.Timer(2000, e -> dialog.dispose());
+            timer.setRepeats(false);
+            timer.start();
+        }
+    }
+
+    private void refreshBooksTable() {
+        booksTableModel.setRowCount(0);
+        for (Book book : books) {
+            booksTableModel.addRow(new Object[] {
+                    book.id, book.title, book.author, book.isbn, book.category, book.quantity, book.available,
+                    book.likes
+            });
+        }
+    }
+
+    private void refreshMembersTable() {
+        membersTableModel.setRowCount(0);
+        for (Member member : members) {
+            membersTableModel.addRow(new Object[] {
+                    member.id, member.name, member.email, member.phone, member.membershipDate
+            });
+        }
+    }
+
+    private void refreshIssuedTable() {
+        issuedTableModel.setRowCount(0);
+        for (IssuedBook ib : issuedBooks) {
+            String status = ib.returnDate != null ? "Returned" : "Issued";
+            issuedTableModel.addRow(new Object[] {
+                    ib.bookId, ib.bookTitle, ib.memberId, ib.memberName, ib.issueDate, ib.dueDate, status
+            });
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        SwingUtilities.invokeLater(() -> new LibraryManagementSystem());
+    }
+}
